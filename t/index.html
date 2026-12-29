@@ -76,7 +76,10 @@ async function unpack(s){if(s[0]==='z'){return JSON.parse(new TextDecoder().deco
 async function pack(o){const raw=new TextEncoder().encode(JSON.stringify(o));try{return'z'+b64u.enc(await pipe(raw,CompressionStream))}catch(e){return'j'+b64u.enc(raw)}}
 const fd=d=>d.split('-').reverse().slice(0,2).join('/');
 const addD=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
-let L,ST,KEY,CAT={};const IMG=f=>'img/'+f;
+let L,ST,KEY,CAT={};const IMG=f=>f.startsWith('data:')?f:'img/'+f;
+/* the coach's own exercises come inside the link: only plain text and a real picture are accepted */
+const own=x=>{const o={};for(const k in x||{}){const e=x[k];if(!/^c:[\w-]+$/.test(k)||!Array.isArray(e))continue;const s=v=>typeof v==='string'?v:'';
+  o[k]=[s(e[0]),s(e[1]),s(e[2]),(Array.isArray(e[3])?e[3]:[]).filter(u=>/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(u)),(Array.isArray(e[4])?e[4]:[]).map(s).filter(Boolean),s(e[5]),s(e[6]),s(e[7]),s(e[8])]}return o};
 function save(){localStorage.setItem(KEY,JSON.stringify(ST));$('#saved').textContent='✓ محفوظ على جوالك — تقدر تكمل لاحقاً'}
 function counts(){let t=0,d=0;for(const k in L.d)L.d[k].forEach((_,i)=>{t++;if(ST.x[k]?.[i]?.[0])d++});return{t,d}}
 function prog(){const{t,d}=counts();$('#pv').textContent=d+' / '+t;$('#pb').style.width=(t?d/t*100:0)+'%'}
@@ -113,11 +116,11 @@ function render(){const tab=ST.tab||'plan',todayIdx=(new Date().getDay()+1)%7,to
     B.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const s=b.parentElement;ST.c[s.dataset.s]=+b.dataset.n;s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));save()}}
   $('#app').querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){ST.tab=b.dataset.t;save();render()}};
   prog()}
-function info(id,sets,reps){const c=CAT[id];if(!c)return;const[ar,en,mus,im,st,rest,tip]=c;
+function info(id,sets,reps){const c=CAT[id];if(!c)return;const[ar,en,mus,im,st,rest,tip,why,no]=c;
   const el=document.createElement('div');el.className='sh';el.innerHTML=`<div class="shb">${im.length?`<div class="pics ${im.length<2?'one':''}">${im.map((f,i)=>`<figure><img src="${IMG(f)}" alt=""><figcaption>${im.length>1?(i?'النهاية':'البداية'):''}</figcaption></figure>`).join('')}</div>`:''}
    <h2>${esc(ar)}</h2>${en?`<div class="en">${esc(en)}</div>`:''}
    <div class="tags">${mus?`<span>💪 ${esc(mus)}</span>`:''}<span>المجموعات × التكرار <b>${esc(sets)} × ${esc(reps)}</b></span>${rest?`<span>الراحة <b>${esc(rest)}</b></span>`:''}</div>
-   ${st&&st.length?`<b>طريقة الأداء</b><ol>${st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${tip?`<div class="tip">💡 ${esc(tip)}</div>`:''}
+   ${st&&st.length?`<b>طريقة الأداء</b><ol>${st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${tip?`<div class="tip">💡 ${esc(tip)}</div>`:''}${why?`<div class="tip">🎯 ${esc(why)}</div>`:''}${no?`<div class="tip">⚠️ <b>تجنّبه إذا:</b> ${esc(no)}</div>`:''}
    <button class="x">إغلاق</button></div>`;
   el.onclick=e=>{if(e.target===el||e.target.closest('.x'))el.remove()};document.body.appendChild(el)}
 async function send(){const{t,d}=counts(),c=ST.c,x={};
@@ -131,6 +134,7 @@ async function send(){const{t,d}=counts(),c=ST.c,x={};
   const url=`https://wa.me/${L.w}?text=${encodeURIComponent(lines.join('\n'))}`;ST.sent=new Date().toISOString();save();location.href=url}
 (async()=>{try{const h=location.hash.slice(1);if(!h)throw 0;L=await unpack(h);if(!L||!L.p||!L.d)throw 0;
   try{CAT=await (await fetch('ex.json')).json();for(const k in CAT)if(typeof CAT[k]==='string')CAT[k]=CAT[CAT[k]]}catch(e){CAT={}}
+  Object.assign(CAT,own(L.x));
   if(L.v>=2)for(const k in L.d)L.d[k]=L.d[k].map(([id,sets,reps,nm])=>[id,nm||(CAT[id]?CAT[id][0]:'تمرين'),String(sets??''),String(reps??'')]);
   KEY='tdr_'+L.p+'_'+L.s;ST=Object.assign({x:{},c:{},open:{},tab:'plan'},JSON.parse(localStorage.getItem(KEY)||'{}'));
   document.title='متابعتي — '+L.n;$('#sendBar').hidden=false;$('#sendBtn').onclick=send;render()}
