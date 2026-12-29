@@ -83,7 +83,7 @@ const own=x=>{const o={};for(const k in x||{}){const e=x[k];if(!/^c:[\w-]+$/.tes
 function save(){localStorage.setItem(KEY,JSON.stringify(ST));$('#saved').textContent='✓ محفوظ على جوالك — تقدر تكمل لاحقاً'}
 function counts(){let t=0,d=0;for(const k in L.d)L.d[k].forEach((_,i)=>{t++;if(ST.x[k]?.[i]?.[0])d++});return{t,d}}
 function prog(){const{t,d}=counts();$('#pv').textContent=d+' / '+t;$('#pb').style.width=(t?d/t*100:0)+'%'}
-function render(){const tab=ST.tab||'plan',todayIdx=(new Date().getDay()+1)%7,todayDate=new Date().toISOString().slice(0,10);
+function render(){const tab=ST.tab||'plan',todayIdx=(new Date().getDay()+1)%7,todayDate=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   const inWeek=todayDate>=L.s&&todayDate<=addD(L.s,6);
   $('#app').innerHTML=`<header><div class="club">${esc(L.c||'تدريبيشن')}</div><h1>أهلاً ${esc(L.n)} 👋</h1><div class="wk">خطة أسبوع ${fd(L.s)} — ${fd(addD(L.s,6))}</div></header>
    <div class="prog"><div class="row"><span>إنجاز الأسبوع</span><b id="pv"></b></div><div class="bar"><i id="pb"></i></div></div>
